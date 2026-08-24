@@ -1,8 +1,9 @@
 import axios from 'axios';
 import type { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
+import { runtimeConfig } from '../config/runtime';
 
 const request: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: runtimeConfig.apiBaseUrl,
   timeout: 10000,
 });
 
@@ -17,7 +18,7 @@ request.interceptors.request.use(
       config.headers['Authorization'] = `Bearer ${token}`;
     }
     // 注入多租户 ID
-    const tenantId = import.meta.env.VITE_TENANT_ID || 'default';
+    const tenantId = runtimeConfig.tenantId;
     config.headers['X-Tenant-Id'] = tenantId;
     return config;
   },

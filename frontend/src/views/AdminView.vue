@@ -5,8 +5,11 @@ import { useRouter } from 'vue-router'
 import request from '../api/request'
 import AuctionBoard from '../components/AuctionBoard.vue'
 import { fromBeijingDateTimeInput, toBeijingDateTimeInput } from '../utils/beijingTime'
+import { runtimeConfig } from '../config/runtime'
 
 const router = useRouter()
+const contactLabel = runtimeConfig.contactLabel
+const contactSearchPlaceholder = runtimeConfig.contactSearchPlaceholder
 const isMobileMenuOpen = ref(false)
 const isSidebarCollapsed = ref(false)
 const currentTab = ref('teams') // 默认进入分队管理
@@ -1260,7 +1263,7 @@ const filteredOperators = computed(() => {
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
             <div class="flex flex-wrap items-center gap-4">
               <h2 class="text-2xl font-bold text-gray-800">报名大厅</h2>
-              <input type="text" v-model="searchRegistrationText" placeholder="搜索战网ID或微信" class="border border-gray-300 rounded-md text-sm py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-blue-500 w-48">
+              <input type="text" v-model="searchRegistrationText" :placeholder="contactSearchPlaceholder" class="border border-gray-300 rounded-md text-sm py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-blue-500 w-48">
               <select v-model="filterGroupRegistration" class="border border-gray-300 rounded-md text-sm py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-blue-500">
                 <option value="all">全部群组</option>
                 <option value="一群">一群</option>
@@ -1294,8 +1297,7 @@ const filteredOperators = computed(() => {
                 <tr>
                   <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">玩家昵称 (战网ID)</th>
                   <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">群组</th>
-                  <!-- <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">抖音昵称</th> -->
-                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">微信昵称</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ contactLabel }}</th>
                   <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">首选职责</th>
                   <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">补位职责</th>
                   <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">自填段位</th>
@@ -1422,7 +1424,7 @@ const filteredOperators = computed(() => {
             <div class="flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 mb-4">
               <div class="flex items-center space-x-4 flex-wrap gap-y-2">
                 <h3 class="text-xl font-bold text-gray-800">未分配选手池</h3>
-                <input type="text" v-model="searchPlayerPoolText" placeholder="搜索战网ID或微信" class="border border-gray-300 rounded-md text-sm py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-blue-500 w-48">
+                <input type="text" v-model="searchPlayerPoolText" :placeholder="contactSearchPlaceholder" class="border border-gray-300 rounded-md text-sm py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-blue-500 w-48">
                 <select v-model="filterGroupPlayerPool" class="border border-gray-300 rounded-md text-sm py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-blue-500">
                   <option value="all">全部群组</option>
                   <option value="一群">一群</option>
@@ -1450,8 +1452,7 @@ const filteredOperators = computed(() => {
                   <tr>
                     <th scope="col" class="px-4 py-3 text-left w-10"></th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">战网ID</th>
-                    <!-- <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">抖音昵称</th> -->
-                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">微信昵称</th>
+                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ contactLabel }}</th>
                     <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">职责与段位</th>
                     <th scope="col" class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
                   </tr>

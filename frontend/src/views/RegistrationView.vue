@@ -6,8 +6,11 @@ import request from '../api/request'
 import { onMounted } from 'vue'
 import SponsorFooter from '../components/SponsorFooter.vue'
 import { formatBeijingDateTime } from '../utils/beijingTime'
+import { runtimeConfig } from '../config/runtime'
 
 const router = useRouter()
+const contactLabel = runtimeConfig.contactLabel
+const contactPlaceholder = runtimeConfig.contactPlaceholder
 const battlenetId = ref('')
 const wechatId = ref('')
 const wechatGroup = ref('一群')
@@ -92,8 +95,8 @@ const validateNickname = (name: string) => {
   // 规则：
   // 1. 2-12个字符(支持各国语言字母及生僻字，允许数字但不以数字开头)
   // 2. 一个井号
-  // 3. 4-6位数字编码
-  const regex = /^[\p{L}\p{M}][\p{L}\p{M}\p{N}]{1,11}#[0-9]{4,6}$/u
+  // 3. 4-8位数字编码
+  const regex = /^[\p{L}\p{M}][\p{L}\p{M}\p{N}]{1,11}#[0-9]{4,8}$/u
   return regex.test(name)
 }
 
@@ -112,7 +115,7 @@ const handleFormSubmit = () => {
   if (!battlenetId.value || !wechatId.value || primaryRoles.value.length === 0) return
   
   if (!validateNickname(battlenetId.value)) {
-    alert('昵称格式不正确：\n1. 第一部分为2-12个字符(支持各国语言，可包含数字但不以数字开头)\n2. 第二部分为一个井号(#)\n3. 第三部分为4-6位数字编码')
+    alert('昵称格式不正确：\n1. 第一部分为2-12个字符(支持各国语言，可包含数字但不以数字开头)\n2. 第二部分为一个井号(#)\n3. 第三部分为4-8位数字编码')
     return
   }
   
@@ -233,8 +236,7 @@ const submitRegistration = async () => {
 
             <div>
               <label for="wechat" class="block text-sm font-medium text-gray-700">
-                微信昵称
-                <!-- 抖音昵称 -->
+                {{ contactLabel }}
               </label>
               <div class="mt-1 flex space-x-2">
                 <select v-model="wechatGroup" class="block w-24 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm">
@@ -246,19 +248,10 @@ const submitRegistration = async () => {
                   v-model="wechatId"
                   name="wechat"
                   type="text"
-                  placeholder="请输入您的微信昵称"
+                  :placeholder="contactPlaceholder"
                   required
                   class="appearance-none block flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
                 />
-                <!-- <input
-                  id="wechat"
-                  v-model="wechatId"
-                  name="wechat"
-                  type="text"
-                  placeholder="请输入您的抖音昵称"
-                  required
-                  class="appearance-none block flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
-                /> -->
               </div>
             </div>
 

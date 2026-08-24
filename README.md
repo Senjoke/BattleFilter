@@ -70,14 +70,35 @@ npm run dev
 
 ### 3.1 配置文件位置
 - 环境变量配置：`frontend/.env`
+- 运行时站点配置：`frontend/public/app-config.js`
 - 接口请求封装（Axios）：`frontend/src/api/request.ts`
 
 ### 3.2 核心配置参数
-在 `frontend/.env` 中包含以下配置，用于指向后端接口地址：
+`frontend/.env` 主要用于本地开发兜底配置：
 ```env
 # 后端 API 基础路径，必须带 /api 后缀
 VITE_API_BASE_URL=http://localhost:3000/api
+# 当前社区 ID
+VITE_TENANT_ID=ameili
+# 报名联系方式显示名称，如：微信昵称、QQ号、抖音昵称
+VITE_CONTACT_LABEL=微信昵称
 ```
+
+线上部署优先读取 `app-config.js`，这样前端只需要构建一次，不同静态站点只替换各自根目录下的 `app-config.js`：
+```js
+window.APP_CONFIG = {
+  apiBaseUrl: 'https://ow.senjoke.top/api',
+  tenantId: 'ameili',
+  contactLabel: '微信昵称',
+};
+```
+
+社区显示规则建议：
+- `QQ2170906968`：`contactLabel` 使用 `QQ号`
+- `ameili1`：`contactLabel` 使用 `抖音昵称`
+- 其他社区：`contactLabel` 使用 `微信昵称`
+
+注意：`tenantId` 只填写社区 ID，不要把后端 `.env` 中的社区密钥写进前端配置。
 
 ### 3.3 运行命令
 在终端中进入 `frontend` 目录，执行以下命令：
@@ -89,6 +110,42 @@ npm install
 npm run dev
 ```
 *前端服务通常会运行在 `http://localhost:5173` 或 `5174`（具体看控制台输出）。*
+
+### 3.4 多静态站点部署
+```bash
+cd frontend
+npm run build
+```
+
+构建完成后，将 `frontend/dist` 上传到各个宝塔静态网站目录。每个网站目录中保留同一份 `index.html` 和 `assets/`，只替换同级的 `app-config.js`：
+```text
+站点根目录/
+├── index.html
+├── app-config.js
+└── assets/
+```
+
+示例：
+```js
+// QQ 社区
+window.APP_CONFIG = {
+  apiBaseUrl: 'https://ow.senjoke.top/api',
+  tenantId: 'QQ2170906968',
+  contactLabel: 'QQ号',
+};
+```
+
+```js
+// ameili1 社区
+window.APP_CONFIG = {
+  apiBaseUrl: 'https://ow.senjoke.top/api',
+  tenantId: 'ameili1',
+  contactLabel: '抖音昵称',
+};
+```
+
+### 3.5 报名格式
+战网 ID 格式为 `昵称#数字编号`，其中昵称为 2-12 个字符，数字编号为 4-8 位。
 
 ---
 

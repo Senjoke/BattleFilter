@@ -64,18 +64,12 @@ router.post('/registrations', async (req, res) => {
     }
     const { battleTag, wechatId, wechatGroup, primaryRoles, secondaryRoles, selfRanks } = req.body;
     if (!battleTag || !wechatId || !wechatGroup || !primaryRoles || primaryRoles.length === 0) {
-        const response: ApiResponse = {
-          success: false,
-          code: 400,
-          message: '参数错误，缺少战网标识、微信昵称、群组或首选职责',
-          data: null
+        const response = {
+            success: false,
+            code: 400,
+            message: '参数错误，缺少战网标识、微信昵称、群组或首选职责',
+            data: null
         };
-        // const response = {
-        //     success: false,
-        //     code: 400,
-        //     message: '参数错误，缺少战网标识、抖音昵称、群组或首选职责',
-        //     data: null
-        // };
         return res.status(400).json(response);
     }
     const periodId = 'global';
@@ -92,12 +86,12 @@ router.post('/registrations', async (req, res) => {
     const nickname = tagParts[0];
     const suffix = tagParts[1];
     const nicknameRegex = /^[\p{L}\p{M}][\p{L}\p{M}\p{N}]{1,11}$/u;
-    const suffixRegex = /^\d{4,6}$/;
+    const suffixRegex = /^\d{4,8}$/;
     if (!nicknameRegex.test(nickname) || !suffixRegex.test(suffix)) {
         return res.status(400).json({
             success: false,
             code: 400,
-            message: '战网昵称不符合规范：名字部分为2-12个字符(支持各国语言，不以数字开头)；后缀为4-6位数字',
+            message: '战网昵称不符合规范：名字部分为2-12个字符(支持各国语言，不以数字开头)；后缀为4-8位数字',
             data: null
         });
     }
