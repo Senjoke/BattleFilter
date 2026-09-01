@@ -13,6 +13,7 @@ const emit = defineEmits<{
   (event: 'increaseBid'): void
   (event: 'decreaseBid'): void
   (event: 'submitBid'): void
+  (event: 'updateBidAmount', value: number): void
   (event: 'manualAssign', payload: { registrationId: number; teamId: number }): void
 }>()
 
@@ -26,15 +27,23 @@ const currentHighestBid = computed(() => Number(props.state?.currentHighestBid |
 const currentHighestTeamName = computed(() => props.state?.currentHighestTeamName || '暂无')
 const myTeam = computed(() => teams.value.find((team: any) => team.id === props.myTeamId) || null)
 const minimumBid = computed(() => currentHighestBid.value + 1)
+const bidValue = computed(() => Number(props.bidAmount ?? 0))
+const maxBid = computed(() => Number(myTeam.value?.budgetRemaining || 0))
+const bidError = computed(() => {
+  if (props.viewer !== 'captain' || !currentPlayer.value) return ''
+  if (!myTeam.value) return '未找到本队信息'
+  if (maxBid.value < minimumBid.value) return '剩余资金不足'
+  if (!Number.isInteger(bidValue.value)) return '出价必须是整数'
+  if (bidValue.value <= currentHighestBid.value) return `出价必须大于当前竞价 ${currentHighestBid.value}`
+  if (bidValue.value > maxBid.value) return `出价不能超过剩余资金 ${maxBid.value}`
+  return ''
+})
 const canBid = computed(() => {
-  const bid = Number(props.bidAmount || 0)
   return Boolean(
     props.viewer === 'captain' &&
     currentPlayer.value &&
     myTeam.value &&
-    myTeam.value.budgetRemaining >= minimumBid.value &&
-    bid >= minimumBid.value &&
-    bid <= myTeam.value.budgetRemaining
+    !bidError.value
   )
 })
 
@@ -48,6 +57,12 @@ watch(pool, (players: any[]) => {
 })
 
 const displayValue = (value: any, fallback = '匿名') => value || fallback
+
+const handleBidInput = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const value = input.value === '' ? 0 : Number(input.value)
+  emit('updateBidAmount', value)
+}
 
 const handleManualAssign = (registrationId: number) => {
   const teamId = selectedTeamByPlayer.value[registrationId]
@@ -102,14 +117,24 @@ const handleManualAssign = (registrationId: number) => {
               <button @click="emit('decreaseBid')" :disabled="(bidAmount || 0) <= minimumBid" class="h-11 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-40">
                 <Minus class="w-5 h-5" />
               </button>
-              <button @click="emit('submitBid')" :disabled="!canBid" class="h-11 rounded-md bg-blue-600 text-white font-medium flex items-center justify-center gap-2 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
-                <Send class="w-4 h-4" />
-                确认出价
-              </button>
+              <input
+                :value="bidAmount ?? minimumBid"
+                @input="handleBidInput"
+                type="number"
+                step="1"
+                :min="minimumBid"
+                :max="maxBid"
+                class="h-11 rounded-md border border-gray-300 px-3 text-center text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
               <button @click="emit('increaseBid')" :disabled="!myTeam || (bidAmount || 0) >= myTeam.budgetRemaining" class="h-11 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-40">
                 <Plus class="w-5 h-5" />
               </button>
             </div>
+            <p v-if="bidError" class="mt-2 text-sm text-red-600">{{ bidError }}</p>
+            <button @click="emit('submitBid')" :disabled="!canBid" class="mt-3 w-full h-11 rounded-md bg-blue-600 text-white font-medium flex items-center justify-center gap-2 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                <Send class="w-4 h-4" />
+                确认出价
+            </button>
           </div>
         </div>
 

@@ -11,6 +11,7 @@ const myTeamId = ref<number | null>(null)
 const bidAmount = ref(1)
 const isLoading = ref(false)
 const timer = ref<number | null>(null)
+const currentPlayerId = ref<number | null>(null)
 
 const getAuctionHeaders = () => {
   const token = localStorage.getItem('auctionCaptainToken')
@@ -18,11 +19,44 @@ const getAuctionHeaders = () => {
 }
 
 const syncBidAmount = () => {
-  if (!auctionState.value?.currentPlayer) return
+  const player = auctionState.value?.currentPlayer
+  const nextPlayerId = player ? Number(player.registrationId || player.id) : null
+  const playerChanged = nextPlayerId !== currentPlayerId.value
+  currentPlayerId.value = nextPlayerId
+
+  if (!player) {
+    bidAmount.value = 1
+    return
+  }
+
   const minBid = Number(auctionState.value.currentHighestBid || 0) + 1
   const myTeam = auctionState.value.teams?.find((team: any) => team.id === myTeamId.value)
   const maxBid = Number(myTeam?.budgetRemaining || 0)
-  bidAmount.value = maxBid >= minBid ? Math.min(Math.max(bidAmount.value, minBid), maxBid) : minBid
+  const bid = Number(bidAmount.value)
+
+  if (maxBid < minBid) {
+    bidAmount.value = minBid
+    return
+  }
+
+  if (playerChanged || !Number.isInteger(bid)) {
+    bidAmount.value = minBid
+    return
+  }
+
+  bidAmount.value = Math.min(Math.max(bid, minBid), maxBid)
+}
+
+const getBidBounds = () => {
+  const currentHighestBid = Number(auctionState.value?.currentHighestBid || 0)
+  const myTeam = auctionState.value?.teams?.find((team: any) => team.id === myTeamId.value)
+  return {
+    currentHighestBid,
+    minimumBid: currentHighestBid + 1,
+    maxBid: Number(myTeam?.budgetRemaining || 0),
+    hasCurrentPlayer: Boolean(auctionState.value?.currentPlayer),
+    hasTeam: Boolean(myTeam)
+  }
 }
 
 const fetchAuctionState = async () => {
@@ -48,17 +82,49 @@ const fetchAuctionState = async () => {
 }
 
 const increaseBid = () => {
-  const myTeam = auctionState.value?.teams?.find((team: any) => team.id === myTeamId.value)
-  const maxBid = Number(myTeam?.budgetRemaining || 0)
-  if (bidAmount.value < maxBid) bidAmount.value += 1
+  const { minimumBid, maxBid } = getBidBounds()
+  if (maxBid < minimumBid) {
+    bidAmount.value = minimumBid
+    return
+  }
+  const current = Number.isFinite(Number(bidAmount.value)) ? Math.floor(Number(bidAmount.value)) : minimumBid - 1
+  bidAmount.value = Math.min(Math.max(current + 1, minimumBid), maxBid)
 }
 
 const decreaseBid = () => {
-  const minBid = Number(auctionState.value?.currentHighestBid || 0) + 1
-  if (bidAmount.value > minBid) bidAmount.value -= 1
+  const { minimumBid, maxBid } = getBidBounds()
+  if (maxBid < minimumBid) {
+    bidAmount.value = minimumBid
+    return
+  }
+  const current = Number.isFinite(Number(bidAmount.value)) ? Math.floor(Number(bidAmount.value)) : minimumBid
+  bidAmount.value = Math.min(Math.max(current - 1, minimumBid), maxBid)
+}
+
+const updateBidAmount = (value: number) => {
+  bidAmount.value = value
+}
+
+const validateBidAmount = () => {
+  const { currentHighestBid, minimumBid, maxBid, hasCurrentPlayer, hasTeam } = getBidBounds()
+  const bid = Number(bidAmount.value)
+
+  if (!hasCurrentPlayer) return '当前没有正在拍卖的队员'
+  if (!hasTeam) return '未找到本队信息'
+  if (!Number.isInteger(bid)) return '出价必须是整数'
+  if (bid <= currentHighestBid) return `出价必须大于当前竞价 ${currentHighestBid}，最低出价为 ${minimumBid}`
+  if (bid > maxBid) return `出价不能超过本队剩余资金 ${maxBid}`
+  return ''
 }
 
 const submitBid = async () => {
+  const validationError = validateBidAmount()
+  if (validationError) {
+    alert(validationError)
+    syncBidAmount()
+    return
+  }
+
   try {
     const res: any = await request.post('/auction/bid', { bidAmount: bidAmount.value }, { headers: getAuctionHeaders() })
     if (res.success) {
@@ -125,6 +191,7 @@ onBeforeUnmount(() => {
           :bid-amount="bidAmount"
           @increase-bid="increaseBid"
           @decrease-bid="decreaseBid"
+          @update-bid-amount="updateBidAmount"
           @submit-bid="submitBid"
         />
       </div>

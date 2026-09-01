@@ -258,8 +258,40 @@ const buildAuctionState = async (tenantId, viewer, teamCountInput) => {
             highestTeamId = derivedTeamId;
             currentHighestBid = derivedBidAmount;
         }
+        else if (highestTeamId !== null || currentHighestBid !== 0) {
+            await db_1.default.query(`UPDATE auction_sessions
+            SET current_highest_team_id = NULL,
+                current_highest_bid = 0,
+                updated_at = NOW()
+          WHERE id = $1 AND tenant_id = $2`, [session.id, tenantId]);
+            highestTeamId = null;
+            currentHighestBid = 0;
+        }
     }
     const highestTeam = teams.find(team => team.id === highestTeamId) || null;
+    const lockedHighestTeamId = currentPlayer ? highestTeamId : null;
+    const lockedHighestBid = lockedHighestTeamId ? currentHighestBid : 0;
+    const needsLockedBidSync = teams.some(team => {
+        const expected = team.id === lockedHighestTeamId ? lockedHighestBid : 0;
+        return team.lockedBidAmount !== expected;
+    });
+    if (needsLockedBidSync) {
+        await db_1.default.query(`UPDATE auction_teams
+          SET locked_bid_amount = CASE
+                WHEN $1::integer IS NOT NULL AND id = $1 THEN $2
+                ELSE 0
+              END,
+              updated_at = NOW()
+        WHERE tenant_id = $3
+          AND session_id = $4
+          AND locked_bid_amount IS DISTINCT FROM CASE
+                WHEN $1::integer IS NOT NULL AND id = $1 THEN $2
+                ELSE 0
+              END`, [lockedHighestTeamId, lockedHighestBid, tenantId, session.id]);
+        teams.forEach(team => {
+            team.lockedBidAmount = team.id === lockedHighestTeamId ? lockedHighestBid : 0;
+        });
+    }
     return {
         session: {
             id: Number(session.id),
