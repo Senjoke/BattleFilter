@@ -2,6 +2,8 @@
 
 本项目包含三个主要部分：前端（Vue 3 + Vite）、后端（Node.js + Express）和数据库（PostgreSQL）。以下是完整的配置与运行说明。
 
+荣誉墙已接入正式前台 `/honors` 和后台“荣誉墙管理”。现有数据库升级请执行 `database/schema/08_add_champions.sql`；全新数据库可使用 `database/schema/00_ultimate_init_v4.sql`。前后端手动构建、数据库升级与宝塔发布步骤见 [荣誉墙部署说明](文档/荣誉墙部署说明.md)。全量初始化脚本会清空现有数据，生产升级不要执行。
+
 ---
 
 ## 1. 数据库配置与运行

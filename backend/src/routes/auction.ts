@@ -261,15 +261,7 @@ const buildAuctionState = async (tenantId: string, viewer: AuctionViewer, teamCo
   const teamCount = Number(session.team_count || teamsResult.rows.length || requestedTeamCount);
   const currentPlayer = playerRows.find(player => player.registrationId === Number(session.current_player_registration_id)) || null;
   const poolPlayers = playerRows.filter(player => player.status === 'pool');
-  const remainingAuctionPlayers = poolPlayers.length + (currentPlayer ? 1 : 0);
-  const anonymousMode = teamCount > 0 && remainingAuctionPlayers <= teamCount + 2;
-
-  if (Boolean(session.anonymous_mode) !== anonymousMode) {
-    await pool.query(
-      'UPDATE auction_sessions SET anonymous_mode = $1, updated_at = NOW() WHERE id = $2 AND tenant_id = $3',
-      [anonymousMode, session.id, tenantId]
-    );
-  }
+  const anonymousMode = Boolean(session.anonymous_mode);
 
   const teams = teamsResult.rows.map(team => {
     const captain = team.captain_registration_id ? getRegistrationPlayer(team) : null;
@@ -465,6 +457,31 @@ router.post('/admin/auction/reset', authMiddleware, async (req: Request, res: Re
     return jsonOk(res, '拍卖状态已重置', state);
   } catch (error) {
     console.error('Reset auction error:', error);
+    return jsonError(res, 500, '服务器内部错误');
+  }
+});
+
+router.post('/admin/auction/anonymous-mode', authMiddleware, async (req: Request, res: Response) => {
+  const tenantId = req.tenantId || 'default';
+  const anonymousMode = Boolean(req.body?.anonymousMode);
+
+  try {
+    const result = await pool.query(
+      `UPDATE auction_sessions
+          SET anonymous_mode = $1,
+              updated_at = NOW()
+        WHERE tenant_id = $2
+        RETURNING id`,
+      [anonymousMode, tenantId]
+    );
+    if (result.rows.length === 0) {
+      return jsonError(res, 400, '请先抽取队长');
+    }
+
+    const state = await buildAuctionState(tenantId, 'admin');
+    return jsonOk(res, anonymousMode ? '匿名拍卖已开启' : '匿名拍卖已关闭', state);
+  } catch (error) {
+    console.error('Update auction anonymous mode error:', error);
     return jsonError(res, 500, '服务器内部错误');
   }
 });

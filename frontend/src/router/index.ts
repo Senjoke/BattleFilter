@@ -5,6 +5,7 @@ import LoginView from '../views/LoginView.vue'
 import BoardView from '../views/BoardView.vue'
 import AuctionLoginView from '../views/AuctionLoginView.vue'
 import AuctionView from '../views/AuctionView.vue'
+import HonorWallView from '../views/HonorWallView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -34,6 +35,11 @@ const router = createRouter({
       path: '/auction-login',
       name: 'auction-login',
       component: AuctionLoginView
+    },
+    {
+      path: '/honors',
+      name: 'honors',
+      component: HonorWallView
     },
     {
       path: '/auction',

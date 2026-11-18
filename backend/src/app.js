@@ -15,6 +15,7 @@ const auction_1 = __importDefault(require("./routes/auction"));
 const announcements_1 = __importDefault(require("./routes/announcements"));
 const metrics_1 = __importDefault(require("./routes/metrics"));
 const footer_1 = __importDefault(require("./routes/footer"));
+const champions_1 = __importDefault(require("./routes/champions"));
 const tenant_1 = require("./middlewares/tenant");
 const metrics_2 = require("./middlewares/metrics");
 dotenv_1.default.config();
@@ -43,6 +44,8 @@ app.use('/api', auction_1.default);
 app.use('/api/announcements', announcements_1.default);
 // Footer
 app.use('/api/footer', footer_1.default);
+// Champions archive
+app.use('/api', champions_1.default);
 // Metrics
 app.use('/api/admin/metrics', metrics_1.default);
 exports.default = app;

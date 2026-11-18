@@ -1,0 +1,212 @@
+.honor-feature {
+  font-family: Inter, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #111827;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --blue: #2563eb;
+}
+.honor-feature * { box-sizing: border-box; letter-spacing: 0; }
+.honor-feature a { color: inherit; text-decoration: none; }
+.honor-feature button, .honor-feature input, .honor-feature select { font: inherit; }
+.honor-feature button, .honor-feature select { cursor: pointer; }
+.honor-feature button { border: 0; }
+.honor-feature button, .honor-feature a, .honor-feature input, .honor-feature select { -webkit-tap-highlight-color: transparent; }
+.honor-feature button:focus-visible, .honor-feature a:focus-visible, .honor-feature input:focus-visible, .honor-feature select:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+.honor-feature button:disabled { opacity: .5; cursor: not-allowed; }
+.honor-feature svg { flex-shrink: 0; }
+.honor-feature h1, .honor-feature h2, .honor-feature h3, .honor-feature p { margin: 0; }
+.honor-feature ul { margin: 0; padding: 0; list-style: none; }
+.honor-feature input, .honor-feature select { min-width: 0; color: #1f2937; background: white; border: 1px solid #d1d5db; border-radius: 6px; }
+.honor-feature input { min-height: 40px; padding: 9px 11px; font-size: 14px; }
+.honor-feature input::placeholder { color: #9ca3af; }
+.honor-feature select { min-height: 36px; padding: 6px 30px 6px 11px; font-size: 13px; max-width: 100%; }
+.honor-feature .honor-container { max-width: 1200px; margin: auto; padding: 40px 32px 16px; }
+.honor-feature .wall-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 0 32px; border-bottom: 1px solid var(--line); }
+.honor-feature .wall-title { display: flex; align-items: center; gap: 18px; }
+.honor-feature .wall-emblem { width: 60px; height: 60px; display: grid; place-items: center; color: #a16207; background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; flex-shrink: 0; }
+.honor-feature .wall-title h1 { font-size: 30px; font-weight: 750; line-height: 1.3; }
+.honor-feature .wall-title p { font-size: 14px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+.honor-feature .wall-total { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+.honor-feature .wall-total strong { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.honor-feature .wall-total span { color: var(--muted); font-size: 13px; }
+.honor-feature .wall-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 0 8px; }
+.honor-feature .section-label { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.honor-feature .section-label > span { color: var(--muted); background: #eef0f3; border-radius: 4px; padding: 2px 7px; font-size: 12px; font-weight: 500; }
+.honor-feature .wall-filters, .honor-feature .sort-label { display: flex; align-items: center; gap: 8px; }
+.honor-feature .wall-toolbar { flex-wrap: wrap; }
+.honor-feature .wall-filters { gap: 12px; flex-wrap: wrap; }
+.honor-feature .wall-filters .search-input { width: 240px; }
+.honor-feature .editor-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.honor-feature .sort-label { font-size: 12px; color: var(--muted); }
+.honor-feature .edition-section { padding: 24px 0 30px; border-bottom: 1px solid var(--line); }
+.honor-feature .edition-section:last-child { border-bottom: 0; }
+.honor-feature .edition-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.honor-feature .edition-title { display: flex; align-items: center; gap: 13px; }
+.honor-feature .edition-title h2 { font-size: 18px; font-weight: 600; white-space: nowrap; }
+.honor-feature .edition-title strong { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.honor-feature .latest-badge { font-size: 11px; padding: 3px 7px; border-radius: 4px; color: #2563eb; background: #eff6ff; white-space: nowrap; }
+.honor-feature .mode-label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.honor-feature .award-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.honor-feature .honor-team { border: 1px solid var(--line); border-top: 3px solid #d5dce4; border-radius: 8px; background: white; padding: 23px 24px 20px; min-width: 0; box-shadow: 0 2px 3px #11182703; }
+.honor-feature .team-gold { border-top-color: #d4a544; }
+.honor-feature .team-heading { display: flex; align-items: center; gap: 13px; margin-bottom: 22px; }
+.honor-feature .award-icon { height: 46px; width: 46px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; }
+.honor-feature .team-gold .award-icon { background: #fef3c7; color: #a16207; }
+.honor-feature .team-silver .award-icon { background: #f1f5f9; color: #64748b; }
+.honor-feature .team-identity { min-width: 0; flex: 1; }
+.honor-feature .award-label { font-size: 12px; font-weight: 600; color: #6b7280; }
+.honor-feature .team-gold .award-label { color: #a16207; }
+.honor-feature .team-identity h3 { margin-top: 3px; font-size: 21px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+.honor-feature .roster-count { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; align-self: flex-start; margin-top: 4px; }
+.honor-feature .captain-line { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid #f3f4f6; border-bottom: 1px solid #f3f4f6; }
+.honor-feature .captain-label { display: flex; align-items: center; gap: 6px; color: #6b7280; font-size: 12px; white-space: nowrap; }
+.honor-feature .team-gold .captain-label svg { color: #b68a2e; }
+.honor-feature .captain-line strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.honor-feature .member-heading { font-size: 11px; color: #9ca3af; margin: 17px 0 11px; }
+.honor-feature .team-roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 14px; }
+.honor-feature .team-roster li { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 13px; color: #374151; line-height: 1.6; }
+.honor-feature .team-roster li > span:last-child { overflow-wrap: anywhere; min-width: 0; }
+.honor-feature .member-number { font-size: 10px; font-variant-numeric: tabular-nums; color: #9ca3af; flex-shrink: 0; }
+.honor-feature .archive-end { display: flex; align-items: center; justify-content: center; gap: 15px; padding: 16px 0; color: #9ca3af; font-size: 12px; }
+.honor-feature .archive-end span { height: 1px; background: var(--line); width: 44px; }
+.honor-feature .button { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 14px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; }
+.honor-feature .primary { background: var(--blue); color: white; }
+.honor-feature .primary:hover { background: #1d4ed8; }
+.honor-feature .secondary { background: white; border-color: #d1d5db; color: #374151; }
+.honor-feature .secondary:hover { background: #f9fafb; }
+.honor-feature .danger { background: #dc2626; color: white; }
+.honor-feature .danger:hover { background: #b91c1c; }
+.honor-feature .icon-button { display: inline-flex; justify-content: center; align-items: center; flex-shrink: 0; width: 34px; height: 34px; padding: 0; border-radius: 6px; color: #6b7280; background: transparent; }
+.honor-feature .icon-button:hover { background: #f3f4f6; color: #111827; }
+.honor-feature .admin-breadcrumb { display: flex; align-items: center; gap: 10px; color: #9ca3af; font-size: 12px; margin-bottom: 22px; }
+.honor-feature .admin-breadcrumb span { color: #6b7280; }
+.honor-feature .admin-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 28px; }
+.honor-feature .admin-page-heading h1 { font-size: 24px; font-weight: 700; color: #1f2937; line-height: 1.4; }
+.honor-feature .admin-page-heading p { color: var(--muted); font-size: 13px; margin-top: 7px; }
+.honor-feature .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.honor-feature .admin-list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding: 22px 0 16px; }
+.honor-feature .search-input { display: flex; align-items: center; gap: 8px; background: white; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 11px; color: #9ca3af; width: 270px; max-width: 100%; }
+.honor-feature .search-input input { border: 0; padding: 8px 0; min-height: 36px; width: 100%; font-size: 12px; background: transparent; }
+.honor-feature .search-input:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
+.honor-feature .search-input input:focus { outline: 0; }
+.honor-feature .honor-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 7px; background: white; }
+.honor-feature .honor-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.honor-feature .honor-table th { background: #f3f4f6; color: #6b7280; padding: 15px 20px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.honor-feature .honor-table th > span { display: flex; align-items: center; gap: 6px; }
+.honor-feature .honor-table th:nth-child(3) svg { color: #b68a2e; }
+.honor-feature .honor-table td { border-top: 1px solid var(--line); padding: 23px 20px; vertical-align: middle; }
+.honor-feature .honor-table tbody tr:hover { background: #fafbfc; }
+.honor-feature .table-edition { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.honor-feature .latest-text { display: block; font-size: 11px; color: var(--blue); margin-top: 5px; }
+.honor-feature .table-mode { display: inline-block; max-width: 180px; font-size: 12px; color: #4b5563; line-height: 1.7; overflow-wrap: anywhere; }
+.honor-feature .table-team-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; min-width: 125px; max-width: 250px; }
+.honor-feature .team-size-text { font-size: 10px; font-weight: 400; color: #6b7280; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+.honor-feature .table-captain { display: block; font-size: 11px; color: #6b7280; margin-top: 8px; overflow-wrap: anywhere; max-width: 250px; }
+.honor-feature .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.honor-feature .actions-column { text-align: right; }
+.honor-feature .edit-button:hover { color: #2563eb; background: #eff6ff; }
+.honor-feature .delete-button:hover { color: #dc2626; background: #fef2f2; }
+.honor-feature .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 0; color: #9ca3af; font-size: 12px; }
+.honor-feature .table-footer > span:last-child { display: flex; align-items: center; gap: 6px; }
+.honor-feature .empty-state { min-height: 300px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; color: #9ca3af; }
+.honor-feature .empty-state h2 { color: #6b7280; font-size: 17px; font-weight: 500; }
+.honor-feature .empty-state p { font-size: 13px; }
+.honor-feature .admin-empty { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.honor-feature .honor-dialog { border: 1px solid var(--line); border-radius: 8px; padding: 0; margin: auto; width: calc(100% - 32px); max-height: calc(100dvh - 48px); color: #111827; background: white; box-shadow: 0 20px 70px #0003; }
+.honor-feature .honor-dialog::backdrop { background: #11182780; }
+.honor-feature .editor-dialog { max-width: 850px; }
+.honor-feature .editor-dialog form { display: flex; flex-direction: column; max-height: calc(100dvh - 50px); }
+.honor-feature .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 26px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.honor-feature .eyebrow { display: block; font-size: 11px; color: #9ca3af; margin-bottom: 5px; overflow-wrap: anywhere; }
+.honor-feature .dialog-header h2 { font-size: 20px; font-weight: 700; line-height: 1.4; }
+.honor-feature .dialog-body { padding: 24px 26px; overflow-y: auto; }
+.honor-feature .dialog-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 26px; border-top: 1px solid var(--line); background: #fafafa; flex-shrink: 0; }
+.honor-feature .basic-fields { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; padding-bottom: 25px; }
+.honor-feature .field { display: block; font-size: 12px; font-weight: 500; color: #4b5563; }
+.honor-feature .field > input { display: block; width: 100%; margin-top: 8px; }
+.honor-feature .required { color: #dc2626; font-weight: 400; }
+.honor-feature .edition-input { display: flex; align-items: center; gap: 9px; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 12px; margin-top: 8px; }
+.honor-feature .edition-input input { width: 100%; border: 0; border-radius: 0; text-align: center; padding: 9px 0; }
+.honor-feature .edition-input:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.honor-feature .edition-input input:focus { outline: none; }
+.honor-feature .team-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; }
+.honor-feature .team-fields fieldset { padding: 19px 0 0; margin: 0; min-width: 0; border: 0; border-top: 2px solid #d5dce4; }
+.honor-feature .team-fields fieldset.edit-gold { border-top-color: #d4a544; }
+.honor-feature .team-fields legend { display: flex; align-items: center; gap: 7px; padding: 0 12px 0 0; font-weight: 600; font-size: 15px; color: #4b5563; }
+.honor-feature .edit-gold legend svg { color: #a16207; }
+.honor-feature .team-size { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #6b7280; margin-bottom: 18px; }
+.honor-feature .size-options { display: flex; border: 1px solid var(--line); border-radius: 5px; background: #f9fafb; padding: 2px; gap: 2px; }
+.honor-feature .size-options label { position: relative; min-width: 48px; padding: 6px 8px; text-align: center; border-radius: 3px; cursor: pointer; font-size: 12px; }
+.honor-feature .size-options label.selected { background: white; color: #2563eb; box-shadow: 0 1px 3px #0002; font-weight: 600; }
+.honor-feature .size-options input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; }
+.honor-feature .size-options label:has(input:focus-visible) { outline: 2px solid #2563eb; }
+.honor-feature .team-fields .field { margin-bottom: 16px; }
+.honor-feature .team-fields .member-field { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 10px; }
+.honor-feature .member-field > input { margin-top: 0; }
+.honor-feature .form-error { background: #fef2f2; border: 1px solid #fecaca; padding: 12px; border-radius: 6px; color: #b91c1c; font-size: 13px; line-height: 1.6; margin-bottom: 20px; }
+.honor-feature .preview-dialog { max-width: 1040px; }
+.honor-feature .preview-dialog > .award-grid { padding: 24px; }
+.honor-feature .delete-dialog { max-width: 430px; padding: 26px 26px 0; }
+.honor-feature .delete-dialog-icon { color: #dc2626; margin-bottom: 18px; }
+.honor-feature .delete-dialog h2 { font-size: 19px; font-weight: 600; }
+.honor-feature .delete-dialog p { font-size: 14px; color: #6b7280; line-height: 1.8; margin: 12px 0 24px; }
+.honor-feature .delete-dialog .dialog-footer { margin: 0 -26px; }
+.honor-feature .toast-region { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); z-index: 40; max-width: calc(100vw - 32px); }
+.honor-feature .success-toast { display: flex; align-items: center; gap: 8px; padding: 12px 18px; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; border-radius: 6px; box-shadow: 0 3px 15px #0001; font-size: 13px; }
+@media (max-width: 1200px) {
+  .honor-feature .honor-table th, .honor-feature .honor-table td { padding-left: 14px; padding-right: 14px; }
+}
+@media (max-width: 1000px) {
+  .honor-feature .admin-page-heading { align-items: flex-start; flex-direction: column; }
+  .honor-feature .honor-table { min-width: 740px; }
+  .honor-feature .honor-container { padding-left: 24px; padding-right: 24px; }
+  .honor-feature .honor-team { padding: 20px 18px; }
+}
+@media (max-width: 767px) {
+  .honor-feature .honor-container { padding: 28px 16px 12px; }
+  .honor-feature .wall-heading { padding-bottom: 24px; }
+  .honor-feature .wall-title { gap: 12px; }
+  .honor-feature .wall-emblem { height: 48px; width: 48px; }
+  .honor-feature .wall-emblem svg { width: 25px; }
+  .honor-feature .wall-title h1 { font-size: 25px; }
+  .honor-feature .wall-title p { font-size: 12px; margin-top: 5px; }
+  .honor-feature .wall-total { display: none; }
+  .honor-feature .wall-toolbar { padding-top: 18px; }
+  .honor-feature .wall-filters { gap: 8px; }
+  .honor-feature .wall-filters { width: 100%; }
+  .honor-feature .wall-filters .search-input { width: 100%; }
+  .honor-feature .sort-label { display: none; }
+  .honor-feature .wall-filters select { max-width: 180px; font-size: 12px; }
+  .honor-feature .edition-heading { flex-wrap: wrap; gap: 10px; }
+  .honor-feature .edition-title h2 { font-size: 16px; }
+  .honor-feature .edition-title strong { font-size: 22px; }
+  .honor-feature .mode-label { font-size: 11px; }
+  .honor-feature .award-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .honor-feature .honor-team { padding: 20px; }
+  .honor-feature .team-heading { margin-bottom: 18px; }
+  .honor-feature .team-identity h3 { font-size: 20px; }
+  .honor-feature .team-roster { column-gap: 12px; row-gap: 12px; }
+  .honor-feature .team-roster li { font-size: 12px; gap: 7px; }
+  .honor-feature .admin-breadcrumb { margin-bottom: 18px; }
+  .honor-feature .admin-page-heading { padding-bottom: 24px; }
+  .honor-feature .admin-page-heading h1 { font-size: 22px; }
+  .honor-feature .admin-list-toolbar { gap: 10px; }
+  .honor-feature .search-input { width: 215px; }
+  .honor-feature .search-input input { font-size: 11px; }
+  .honor-feature .honor-dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px); }
+  .honor-feature .editor-dialog form { max-height: calc(100dvh - 26px); }
+  .honor-feature .dialog-header { padding: 18px; }
+  .honor-feature .dialog-header h2 { font-size: 18px; }
+  .honor-feature .dialog-body { padding: 20px 18px; }
+  .honor-feature .basic-fields { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; }
+  .honor-feature .edition-input { padding: 0 8px; gap: 5px; }
+  .honor-feature .team-fields { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .honor-feature .dialog-footer { padding: 14px 18px; }
+  .honor-feature .preview-dialog > .award-grid { padding: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .honor-feature .button, .honor-feature .icon-button { transition: background-color .15s, color .15s; }
+}

@@ -14,10 +14,11 @@ const showNavBar = computed(() => route.name !== 'admin')
           <div class="flex-shrink-0 flex items-center">
             <span class="text-white font-bold text-xl tracking-wider">BattleFilter</span>
           </div>
-          <div class="hidden sm:ml-8 sm:flex sm:space-x-4 sm:items-center">
+          <div class="hidden md:ml-8 md:flex md:space-x-4 md:items-center">
             <router-link to="/" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-800 text-white font-semibold">报名大厅</router-link>
             <router-link to="/board" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-800 text-white font-semibold">赛事看板</router-link>
             <router-link to="/auction-login" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-800 text-white font-semibold">拍卖登陆</router-link>
+            <router-link to="/honors" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-800 text-white font-semibold">荣誉墙</router-link>
           </div>
         </div>
         <div class="flex items-center">
@@ -27,10 +28,11 @@ const showNavBar = computed(() => route.name !== 'admin')
     </div>
     
     <!-- Mobile menu -->
-    <div class="sm:hidden bg-gray-800 border-t border-gray-700 flex justify-center space-x-2 p-2">
-      <router-link to="/" class="text-gray-300 hover:bg-gray-700 hover:text-white px-4 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-900 text-white">报名大厅</router-link>
-      <router-link to="/board" class="text-gray-300 hover:bg-gray-700 hover:text-white px-4 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-900 text-white">赛事看板</router-link>
-      <router-link to="/auction-login" class="text-gray-300 hover:bg-gray-700 hover:text-white px-4 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-900 text-white">拍卖登陆</router-link>
+    <div class="md:hidden bg-gray-800 border-t border-gray-700 grid grid-cols-4 gap-1 p-2 text-center">
+      <router-link to="/" class="text-gray-300 hover:bg-gray-700 hover:text-white px-1 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-900 text-white">报名大厅</router-link>
+      <router-link to="/board" class="text-gray-300 hover:bg-gray-700 hover:text-white px-1 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-900 text-white">赛事看板</router-link>
+      <router-link to="/auction-login" class="text-gray-300 hover:bg-gray-700 hover:text-white px-1 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-900 text-white">拍卖登陆</router-link>
+      <router-link to="/honors" class="text-gray-300 hover:bg-gray-700 hover:text-white px-1 py-2 rounded-md text-sm font-medium transition-colors" exact-active-class="bg-gray-900 text-white">荣誉墙</router-link>
     </div>
   </nav>
   

@@ -6,33 +6,40 @@ const props = defineProps<{
   state: any
   viewer: 'admin' | 'captain'
   myTeamId?: number | null
-  bidAmount?: number
+  bidAmount?: number | null
 }>()
 
 const emit = defineEmits<{
   (event: 'increaseBid'): void
   (event: 'decreaseBid'): void
   (event: 'submitBid'): void
-  (event: 'updateBidAmount', value: number): void
+  (event: 'updateBidAmount', value: string): void
+  (event: 'startBidEdit'): void
+  (event: 'finishBidEdit'): void
   (event: 'manualAssign', payload: { registrationId: number; teamId: number }): void
 }>()
 
 const selectedTeamByPlayer = ref<Record<number, number | ''>>({})
+const isBidInputFocused = ref(false)
+const bidInputValue = ref('')
 
 const teams = computed(() => props.state?.teams || [])
 const pool = computed(() => props.state?.pool || [])
 const currentPlayer = computed(() => props.state?.currentPlayer || null)
+const currentPlayerId = computed(() => currentPlayer.value ? Number(currentPlayer.value.registrationId || currentPlayer.value.id) : null)
 const anonymousMode = computed(() => Boolean(props.state?.anonymousMode))
 const currentHighestBid = computed(() => Number(props.state?.currentHighestBid || 0))
 const currentHighestTeamName = computed(() => props.state?.currentHighestTeamName || '暂无')
 const myTeam = computed(() => teams.value.find((team: any) => team.id === props.myTeamId) || null)
 const minimumBid = computed(() => currentHighestBid.value + 1)
-const bidValue = computed(() => Number(props.bidAmount ?? 0))
 const maxBid = computed(() => Number(myTeam.value?.budgetRemaining || 0))
+const bidValue = computed(() => Number(bidInputValue.value))
+const displayBidAmount = computed(() => bidInputValue.value || String(minimumBid.value))
 const bidError = computed(() => {
   if (props.viewer !== 'captain' || !currentPlayer.value) return ''
   if (!myTeam.value) return '未找到本队信息'
   if (maxBid.value < minimumBid.value) return '剩余资金不足'
+  if (bidInputValue.value.trim() === '') return '请输入出价'
   if (!Number.isInteger(bidValue.value)) return '出价必须是整数'
   if (bidValue.value <= currentHighestBid.value) return `出价必须大于当前竞价 ${currentHighestBid.value}`
   if (bidValue.value > maxBid.value) return `出价不能超过剩余资金 ${maxBid.value}`
@@ -56,12 +63,33 @@ watch(pool, (players: any[]) => {
   })
 })
 
+watch(() => props.bidAmount, (value) => {
+  if (isBidInputFocused.value) return
+  bidInputValue.value = value === null || value === undefined || Number.isNaN(value) ? '' : String(value)
+}, { immediate: true })
+
+watch(currentPlayerId, () => {
+  isBidInputFocused.value = false
+  const value = props.bidAmount
+  bidInputValue.value = value === null || value === undefined || Number.isNaN(value) ? '' : String(value)
+})
+
 const displayValue = (value: any, fallback = '匿名') => value || fallback
 
 const handleBidInput = (event: Event) => {
   const input = event.target as HTMLInputElement
-  const value = input.value === '' ? 0 : Number(input.value)
-  emit('updateBidAmount', value)
+  bidInputValue.value = input.value
+  emit('updateBidAmount', input.value)
+}
+
+const handleBidFocus = () => {
+  isBidInputFocused.value = true
+  emit('startBidEdit')
+}
+
+const handleBidBlur = () => {
+  isBidInputFocused.value = false
+  emit('finishBidEdit')
 }
 
 const handleManualAssign = (registrationId: number) => {
@@ -106,7 +134,7 @@ const handleManualAssign = (registrationId: number) => {
             <div class="flex items-center justify-between mb-3">
               <div>
                 <div class="text-sm text-gray-500">准备出价</div>
-                <div class="text-3xl font-bold text-gray-900">{{ bidAmount || minimumBid }}</div>
+                <div class="text-3xl font-bold text-gray-900">{{ displayBidAmount }}</div>
               </div>
               <div class="text-right text-sm text-gray-500">
                 <div>最低 {{ minimumBid }}</div>
@@ -118,8 +146,10 @@ const handleManualAssign = (registrationId: number) => {
                 <Minus class="w-5 h-5" />
               </button>
               <input
-                :value="bidAmount ?? minimumBid"
+                :value="bidInputValue"
                 @input="handleBidInput"
+                @focus="handleBidFocus"
+                @blur="handleBidBlur"
                 type="number"
                 step="1"
                 :min="minimumBid"

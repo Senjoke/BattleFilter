@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
-import { Users, LayoutGrid, CalendarDays, Menu, X, Trash2, Wand2, Plus, Bell, ArrowUp, ArrowDown, LogOut, ExternalLink, Edit2, Gift, Gavel, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { Users, LayoutGrid, CalendarDays, Menu, X, Trash2, Wand2, Plus, Bell, ArrowUp, ArrowDown, LogOut, ExternalLink, Edit2, Gift, Gavel, ChevronLeft, ChevronRight, Trophy } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import request from '../api/request'
 import AuctionBoard from '../components/AuctionBoard.vue'
+import HonorManager from '../components/honor/HonorManager.vue'
 import { fromBeijingDateTimeInput, toBeijingDateTimeInput } from '../utils/beijingTime'
 import { runtimeConfig } from '../config/runtime'
 
@@ -42,6 +43,7 @@ const navigation = [
   { id: 'teams6v6', name: '分队管理（6V6）', icon: LayoutGrid },
   { id: 'auction', name: '拍卖分队', icon: Gavel },
   { id: 'schedule', name: '赛程安排', icon: CalendarDays },
+  { id: 'honors', name: '荣誉墙管理', icon: Trophy },
   { id: 'announcement', name: '赛事公告', icon: Bell },
   { id: 'donation', name: '打赏管理', icon: Gift },
 ]
@@ -895,6 +897,25 @@ const drawAuctionPlayer = async () => {
   }
 }
 
+const toggleAuctionAnonymousMode = async () => {
+  if (!auctionState.value?.session) return
+  isAuctionLoading.value = true
+  try {
+    const res: any = await request.post('/admin/auction/anonymous-mode', {
+      anonymousMode: !auctionState.value.anonymousMode
+    })
+    if (res.success) {
+      applyAuctionState(res.data)
+    } else {
+      alert(res.message || '切换匿名模式失败')
+    }
+  } catch (error: any) {
+    alert(error.response?.data?.message || '切换匿名模式失败')
+  } finally {
+    isAuctionLoading.value = false
+  }
+}
+
 const finishAuctionCurrent = () => {
   showConfirm('确定将当前拍卖队员成交给最高出价队伍吗？', async () => {
     isAuctionLoading.value = true
@@ -1541,7 +1562,17 @@ const filteredOperators = computed(() => {
               </div>
               <div class="border border-gray-200 rounded-lg p-4 bg-white shadow-sm">
                 <div class="text-xs text-gray-500">匿名模式</div>
-                <div class="text-2xl font-bold" :class="auctionState.anonymousMode ? 'text-amber-600' : 'text-gray-900'">{{ auctionState.anonymousMode ? '开启' : '关闭' }}</div>
+                <div class="mt-2 flex items-center justify-between gap-3">
+                  <div class="text-2xl font-bold" :class="auctionState.anonymousMode ? 'text-amber-600' : 'text-gray-900'">{{ auctionState.anonymousMode ? '开启' : '关闭' }}</div>
+                  <button
+                    @click="toggleAuctionAnonymousMode"
+                    :disabled="!auctionState.session || isAuctionLoading"
+                    :class="auctionState.anonymousMode ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                    class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {{ auctionState.anonymousMode ? '关闭' : '开启' }}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1609,6 +1640,8 @@ const filteredOperators = computed(() => {
         </div>
 
         <!-- Announcement Management -->
+        <HonorManager v-if="currentTab === 'honors'" />
+
         <div v-if="currentTab === 'announcement'">
           <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold text-gray-800">赛事公告管理</h2>

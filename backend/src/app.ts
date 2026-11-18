@@ -11,6 +11,7 @@ import auctionRouter from './routes/auction';
 import announcementsRouter from './routes/announcements';
 import metricsRouter from './routes/metrics';
 import footerRouter from './routes/footer';
+import championsRouter from './routes/champions';
 
 import { tenantMiddleware } from './middlewares/tenant';
 import { metricsMiddleware } from './middlewares/metrics';
@@ -53,6 +54,9 @@ app.use('/api/announcements', announcementsRouter);
 
 // Footer
 app.use('/api/footer', footerRouter);
+
+// Champions archive
+app.use('/api', championsRouter);
 
 // Metrics
 app.use('/api/admin/metrics', metricsRouter);
