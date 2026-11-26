@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Minus, Plus, Send, Eye } from 'lucide-vue-next'
+import AuctionBidHistory from './AuctionBidHistory.vue'
+import { useAuctionCountdown } from '../composables/useAuctionCountdown'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   state: any
   viewer: 'admin' | 'captain'
   myTeamId?: number | null
   bidAmount?: number | null
-}>()
+  interactive?: boolean
+}>(), { interactive: true })
 
 const emit = defineEmits<{
   (event: 'increaseBid'): void
@@ -17,6 +20,7 @@ const emit = defineEmits<{
   (event: 'startBidEdit'): void
   (event: 'finishBidEdit'): void
   (event: 'manualAssign', payload: { registrationId: number; teamId: number }): void
+  (event: 'undoTo', bidId: number): void
 }>()
 
 const selectedTeamByPlayer = ref<Record<number, number | ''>>({})
@@ -25,8 +29,16 @@ const bidInputValue = ref('')
 
 const teams = computed(() => props.state?.teams || [])
 const pool = computed(() => props.state?.pool || [])
+const passedPool = computed(() => props.state?.passedPool || [])
+const playerPools = computed(() => [
+  { key: 'fresh', title: '未分配选手池', players: pool.value, empty: '暂无未分配选手' },
+  { key: 'passed', title: '流拍池', players: passedPool.value, empty: '暂无流拍选手' },
+])
+const countdown = useAuctionCountdown(() => props.state)
+const countdownLabel = countdown.label
+const biddingClosed = computed(() => props.state?.biddingLocked || countdown.expired.value)
 const currentPlayer = computed(() => props.state?.currentPlayer || null)
-const currentPlayerId = computed(() => currentPlayer.value ? Number(currentPlayer.value.registrationId || currentPlayer.value.id) : null)
+const currentRoundId = computed(() => props.state?.currentRoundId ?? null)
 const anonymousMode = computed(() => Boolean(props.state?.anonymousMode))
 const currentHighestBid = computed(() => Number(props.state?.currentHighestBid || 0))
 const currentHighestTeamName = computed(() => props.state?.currentHighestTeamName || '暂无')
@@ -50,11 +62,12 @@ const canBid = computed(() => {
     props.viewer === 'captain' &&
     currentPlayer.value &&
     myTeam.value &&
+    props.interactive && !biddingClosed.value &&
     !bidError.value
   )
 })
 
-watch(pool, (players: any[]) => {
+watch(() => [...pool.value, ...passedPool.value], (players: any[]) => {
   const activeIds = new Set(players.map(player => player.registrationId))
   Object.keys(selectedTeamByPlayer.value).forEach(key => {
     if (!activeIds.has(Number(key))) {
@@ -68,7 +81,7 @@ watch(() => props.bidAmount, (value) => {
   bidInputValue.value = value === null || value === undefined || Number.isNaN(value) ? '' : String(value)
 }, { immediate: true })
 
-watch(currentPlayerId, () => {
+watch(currentRoundId, () => {
   isBidInputFocused.value = false
   const value = props.bidAmount
   bidInputValue.value = value === null || value === undefined || Number.isNaN(value) ? '' : String(value)
@@ -107,9 +120,27 @@ const handleManualAssign = (registrationId: number) => {
 
     <div :class="viewer === 'admin' ? 'grid grid-cols-1 xl:grid-cols-[1fr_1.1fr] gap-6' : 'grid grid-cols-1 gap-6'">
       <section class="border border-gray-200 rounded-lg bg-white shadow-sm p-5">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h3 class="text-lg font-bold text-gray-800">当前拍卖队员</h3>
-          <span class="text-sm text-gray-500">最高价：{{ currentHighestBid }} / {{ currentHighestTeamName }}</span>
+        </div>
+        <div aria-label="当前最高报价" class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border-l-4 border-blue-600 bg-blue-50 px-4 py-4">
+          <div class="min-w-0">
+            <div class="text-sm font-medium text-blue-800">当前最高价</div>
+            <div class="mt-1 flex flex-wrap items-baseline gap-2 text-blue-700">
+              <strong class="text-4xl tabular-nums break-all">{{ currentHighestBid }}</strong>
+              <span class="text-sm font-semibold">点</span>
+            </div>
+          </div>
+          <div class="min-w-0 sm:border-l sm:border-blue-200 sm:pl-4">
+            <div class="text-sm font-medium text-blue-800">领先队伍</div>
+            <div class="mt-1 text-2xl font-bold text-gray-900 break-all">{{ currentHighestTeamName }}</div>
+          </div>
+        </div>
+        <p v-if="currentPlayer" class="mb-4 text-sm font-medium" :class="state.biddingLocked ? 'text-amber-700' : 'text-emerald-700'">{{ state.biddingLocked ? '竞价已锁定' : '竞价开放中' }}</p>
+        <div v-if="currentPlayer && state.countdown" class="mb-4 flex flex-wrap items-center gap-3 border-y border-gray-100 py-3">
+          <span class="text-sm text-gray-600">竞价倒计时</span>
+          <span role="timer" aria-label="竞价倒计时" class="text-2xl font-semibold tabular-nums" :class="biddingClosed ? 'text-amber-700' : 'text-gray-900'">{{ countdownLabel }}</span>
+          <span v-if="countdown.expired.value" class="text-sm text-amber-700">{{ state.biddingLocked ? '已自动锁定' : '已到时，正在同步锁定状态' }}</span>
         </div>
 
         <div v-if="currentPlayer" class="space-y-5">
@@ -134,7 +165,7 @@ const handleManualAssign = (registrationId: number) => {
             <div class="flex items-center justify-between mb-3">
               <div>
                 <div class="text-sm text-gray-500">准备出价</div>
-                <div class="text-3xl font-bold text-gray-900">{{ displayBidAmount }}</div>
+              <div class="text-3xl font-bold text-gray-900 break-all">{{ displayBidAmount }}</div>
               </div>
               <div class="text-right text-sm text-gray-500">
                 <div>最低 {{ minimumBid }}</div>
@@ -142,7 +173,7 @@ const handleManualAssign = (registrationId: number) => {
               </div>
             </div>
             <div class="grid grid-cols-[48px_1fr_48px] gap-3">
-              <button @click="emit('decreaseBid')" :disabled="(bidAmount || 0) <= minimumBid" class="h-11 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-40">
+              <button @click="emit('decreaseBid')" title="减少 1" :disabled="!interactive || biddingClosed || (bidAmount || 0) <= minimumBid" class="h-11 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-40">
                 <Minus class="w-5 h-5" />
               </button>
               <input
@@ -154,9 +185,11 @@ const handleManualAssign = (registrationId: number) => {
                 step="1"
                 :min="minimumBid"
                 :max="maxBid"
-                class="h-11 rounded-md border border-gray-300 px-3 text-center text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                :disabled="!interactive || biddingClosed"
+                aria-label="竞价金额"
+                class="min-w-0 w-full h-11 rounded-md border border-gray-300 px-3 text-center text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
               />
-              <button @click="emit('increaseBid')" :disabled="!myTeam || (bidAmount || 0) >= myTeam.budgetRemaining" class="h-11 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-40">
+              <button @click="emit('increaseBid')" title="增加 1" :disabled="!interactive || biddingClosed || !myTeam || (bidAmount || 0) >= myTeam.budgetRemaining" class="h-11 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-40">
                 <Plus class="w-5 h-5" />
               </button>
             </div>
@@ -171,16 +204,20 @@ const handleManualAssign = (registrationId: number) => {
         <div v-else class="border-2 border-dashed border-gray-200 rounded-lg p-10 text-center text-gray-500">
           暂无正在拍卖的队员
         </div>
+        <div class="mt-5">
+          <AuctionBidHistory :state="state" :viewer="viewer" :interactive="interactive" @undo-to="emit('undoTo', $event)" />
+        </div>
       </section>
 
-      <section v-if="viewer === 'admin'" class="border border-gray-200 rounded-lg bg-white shadow-sm p-5">
+      <div v-if="viewer === 'admin'" class="space-y-5 min-w-0">
+      <section v-for="area in playerPools" :key="area.key" class="border border-gray-200 rounded-lg bg-white shadow-sm p-5">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-bold text-gray-800">未分配选手池</h3>
-          <span class="text-sm text-gray-500">{{ pool.length }} 人</span>
+          <h3 class="text-lg font-bold text-gray-800">{{ area.title }}</h3>
+          <span class="text-sm text-gray-500">{{ area.players.length }} 人</span>
         </div>
         <div class="space-y-2 max-h-96 overflow-y-auto pr-1">
-          <div v-for="player in pool" :key="player.registrationId" class="group border border-gray-100 rounded-md bg-gray-50 px-3 py-2">
-            <div v-if="player.masked && viewer === 'admin'" class="flex items-center justify-between gap-3">
+          <div v-for="player in area.players" :key="player.registrationId" class="group border border-gray-100 rounded-md bg-gray-50 px-3 py-2">
+            <div v-if="player.masked && viewer === 'admin'" class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div class="font-semibold text-gray-900">
                   <span class="group-hover:hidden">匿名选手</span>
@@ -198,13 +235,13 @@ const handleManualAssign = (registrationId: number) => {
                   <option value="">选择队伍</option>
                   <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
                 </select>
-                <button @click="handleManualAssign(player.registrationId)" :disabled="!selectedTeamByPlayer[player.registrationId]" class="px-2 py-1 rounded-md bg-gray-800 text-white text-xs hover:bg-gray-900 disabled:opacity-40">
+                <button @click="handleManualAssign(player.registrationId)" :disabled="!interactive || !selectedTeamByPlayer[player.registrationId]" class="px-2 py-1 rounded-md bg-gray-800 text-white text-xs hover:bg-gray-900 disabled:opacity-40">
                   手动分队
                 </button>
               </div>
             </div>
             <div v-else>
-              <div class="flex items-start justify-between gap-3">
+              <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="font-semibold text-gray-900 truncate">{{ displayValue(player.battleTag || player.nickname) }}</div>
                   <div class="text-xs text-gray-500">
@@ -218,18 +255,19 @@ const handleManualAssign = (registrationId: number) => {
                     <option value="">选择队伍</option>
                     <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
                   </select>
-                  <button @click="handleManualAssign(player.registrationId)" :disabled="!selectedTeamByPlayer[player.registrationId]" class="px-2 py-1 rounded-md bg-gray-800 text-white text-xs hover:bg-gray-900 disabled:opacity-40">
+                  <button @click="handleManualAssign(player.registrationId)" :disabled="!interactive || !selectedTeamByPlayer[player.registrationId]" class="px-2 py-1 rounded-md bg-gray-800 text-white text-xs hover:bg-gray-900 disabled:opacity-40">
                     手动分队
                   </button>
                 </div>
               </div>
             </div>
           </div>
-          <div v-if="pool.length === 0" class="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center text-gray-500">
-            暂无未分配选手
+          <div v-if="area.players.length === 0" class="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center text-gray-500">
+            {{ area.empty }}
           </div>
         </div>
       </section>
+      </div>
     </div>
 
     <section>

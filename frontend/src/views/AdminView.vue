@@ -4,6 +4,8 @@ import { Users, LayoutGrid, CalendarDays, Menu, X, Trash2, Wand2, Plus, Bell, Ar
 import { useRouter } from 'vue-router'
 import request from '../api/request'
 import AuctionBoard from '../components/AuctionBoard.vue'
+import { useAuctionSocket, type AuctionCommand } from '../composables/useAuctionSocket'
+import { LockKeyhole, LockKeyholeOpen, RotateCcw, Timer } from 'lucide-vue-next'
 import HonorManager from '../components/honor/HonorManager.vue'
 import { fromBeijingDateTimeInput, toBeijingDateTimeInput } from '../utils/beijingTime'
 import { runtimeConfig } from '../config/runtime'
@@ -131,7 +133,7 @@ const fetchData = async () => {
   await fetchTeams('5v5')
   await fetchTeams('6v6')
   await fetchMatches(scheduleMode.value)
-  await fetchAuctionState()
+  if (currentTab.value === 'auction') fetchAuctionState()
   await fetchAnnouncement()
   await fetchDonationData()
 }
@@ -810,213 +812,120 @@ const auctionState = ref<any>(null)
 const auctionTargetTeamCount = ref(0)
 const selectedCaptainTier = ref('')
 const isAuctionLoading = ref(false)
-const auctionRefreshTimer = ref<number | null>(null)
-
 const auctionRankOptions = computed(() => auctionState.value?.rankOptions || [])
 const selectedCaptainOption = computed(() => auctionRankOptions.value.find((option: any) => option.tier === selectedCaptainTier.value))
 const auctionHasSession = computed(() => Boolean(auctionState.value?.session))
+const auctionDurationKey = `auction-countdown-seconds:${runtimeConfig.tenantId}`
+const validAuctionDuration = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 7200
+const readAuctionDuration = () => {
+  try {
+    const value = Number(localStorage.getItem(auctionDurationKey))
+    if (validAuctionDuration(value)) return value
+    const legacyMinutes = Number(localStorage.getItem(`auction-countdown-minutes:${runtimeConfig.tenantId}`))
+    return Number.isInteger(legacyMinutes) && legacyMinutes >= 1 && legacyMinutes <= 120 ? legacyMinutes * 60 : 300
+  } catch { return 300 }
+}
+const auctionDurationSeconds = ref<number | string>(readAuctionDuration())
+watch(auctionDurationSeconds, value => {
+  if (validAuctionDuration(value)) {
+    try { localStorage.setItem(auctionDurationKey, String(value)) } catch { /* Storage may be disabled. */ }
+  }
+}, { immediate: true })
+const normalizeAuctionDuration = () => {
+  if (!validAuctionDuration(auctionDurationSeconds.value)) auctionDurationSeconds.value = readAuctionDuration()
+}
 
 const applyAuctionState = (state: any) => {
   auctionState.value = state
-  if (state?.session?.teamCount) {
-    auctionTargetTeamCount.value = state.session.teamCount
-  } else if (state?.requestedTeamCount) {
-    auctionTargetTeamCount.value = state.requestedTeamCount
-  }
-  if (selectedCaptainTier.value && !auctionRankOptions.value.some((option: any) => option.tier === selectedCaptainTier.value && option.eligible)) {
-    selectedCaptainTier.value = ''
-  }
+  if (state?.session?.teamCount) auctionTargetTeamCount.value = state.session.teamCount
+  else if (state?.requestedTeamCount) auctionTargetTeamCount.value = state.requestedTeamCount
+  if (selectedCaptainTier.value && !auctionRankOptions.value.some((option: any) => option.tier === selectedCaptainTier.value && option.eligible)) selectedCaptainTier.value = ''
 }
-
-const fetchAuctionState = async () => {
-  try {
-    const params = new URLSearchParams()
-    if (auctionTargetTeamCount.value > 0) {
-      params.set('teamCount', String(auctionTargetTeamCount.value))
-    }
-    params.set('_t', String(Date.now()))
-    const res: any = await request.get(`/admin/auction/state?${params.toString()}`)
-    if (res.success) {
-      applyAuctionState(res.data)
-    }
-  } catch (error) {
-    console.error('获取拍卖分队状态失败', error)
+const auctionSocket = useAuctionSocket({
+  role: 'admin',
+  onState: applyAuctionState,
+  onUnauthorized: () => {
+    localStorage.removeItem('token')
+    router.push('/login')
   }
-}
-
-const refreshAuctionOptions = async () => {
+})
+const auctionCanOperate = auctionSocket.canOperate
+const auctionConnected = auctionSocket.connected
+const auctionNotice = auctionSocket.notice
+const auctionBusy = computed(() => isAuctionLoading.value || !auctionCanOperate.value)
+const fetchAuctionState = () => auctionSocket.sync(auctionTargetTeamCount.value)
+const refreshAuctionOptions = () => {
   if (auctionHasSession.value) return
   if (auctionTargetTeamCount.value < 2) auctionTargetTeamCount.value = 2
-  await fetchAuctionState()
+  fetchAuctionState()
 }
-
+const runAuctionCommand = async (command: AuctionCommand) => {
+  isAuctionLoading.value = true
+  try {
+    const result = await auctionSocket.execute(command)
+    if (!result.success) alert(result.message || '操作未完成，请核对最新状态')
+    else if (command.action === 'reset') selectedCaptainTier.value = ''
+  } catch (error: any) {
+    alert(error.message || '操作结果待确认')
+  } finally { isAuctionLoading.value = false }
+}
+const confirmAuctionCommand = (action: string, payload: Record<string, unknown>, message: string) => {
+  try {
+    const command = auctionSocket.prepare(action, payload)
+    showConfirm(message, () => runAuctionCommand(command))
+  } catch (error: any) { alert(error.message) }
+}
 const drawAuctionCaptains = () => {
-  if (!selectedCaptainTier.value) {
-    alert('请先选择可用的队长段位')
-    return
-  }
-  if (!selectedCaptainOption.value?.eligible) {
-    alert('当前段位人数不足，不能抽取队长')
-    return
-  }
-
-  showConfirm(`确定从 ${selectedCaptainTier.value} 段位中抽取 ${auctionTargetTeamCount.value} 名队长吗？`, async () => {
-    isAuctionLoading.value = true
-    try {
-      const res: any = await request.post('/admin/auction/draw-captains', {
-        rankTier: selectedCaptainTier.value,
-        teamCount: auctionTargetTeamCount.value
-      })
-      if (res.success) {
-        applyAuctionState(res.data)
-        alert('队长抽取成功，请将拍卖码私下发给队长')
-      } else {
-        alert(res.message || '抽取队长失败')
-      }
-    } catch (error: any) {
-      alert(error.response?.data?.message || '抽取队长失败')
-    } finally {
-      isAuctionLoading.value = false
-    }
-  })
+  if (!selectedCaptainOption.value?.eligible) { alert('请选择人数足够的队长段位'); return }
+  confirmAuctionCommand('draw-captains', { rankTier: selectedCaptainTier.value, teamCount: auctionTargetTeamCount.value },
+    `确定从 ${selectedCaptainTier.value} 抽取 ${auctionTargetTeamCount.value} 名队长吗？`)
 }
-
-const drawAuctionPlayer = async () => {
-  isAuctionLoading.value = true
-  try {
-    const res: any = await request.post('/admin/auction/draw-player')
-    if (res.success) {
-      applyAuctionState(res.data)
-    } else {
-      alert(res.message || '抽取拍卖队员失败')
-    }
-  } catch (error: any) {
-    alert(error.response?.data?.message || '抽取拍卖队员失败')
-  } finally {
-    isAuctionLoading.value = false
-  }
+const drawAuctionPlayer = () => {
+  try { void runAuctionCommand(auctionSocket.prepare('draw-player')) }
+  catch (error: any) { alert(error.message) }
 }
-
-const toggleAuctionAnonymousMode = async () => {
-  if (!auctionState.value?.session) return
-  isAuctionLoading.value = true
-  try {
-    const res: any = await request.post('/admin/auction/anonymous-mode', {
-      anonymousMode: !auctionState.value.anonymousMode
-    })
-    if (res.success) {
-      applyAuctionState(res.data)
-    } else {
-      alert(res.message || '切换匿名模式失败')
-    }
-  } catch (error: any) {
-    alert(error.response?.data?.message || '切换匿名模式失败')
-  } finally {
-    isAuctionLoading.value = false
-  }
+const toggleAuctionAnonymousMode = () => {
+  try { void runAuctionCommand(auctionSocket.prepare('anonymous-mode', { anonymousMode: !auctionState.value?.anonymousMode })) }
+  catch (error: any) { alert(error.message) }
 }
-
+const toggleAuctionLock = () => {
+  const locked = !auctionState.value?.biddingLocked
+  confirmAuctionCommand('lock', { locked }, locked ? '确定锁定当前竞价吗？以服务器成功受理的最后报价为准。' : '确定恢复当前选手的竞价吗？')
+}
+const startAuctionCountdown = () => {
+  if (!validAuctionDuration(auctionDurationSeconds.value)) return
+  confirmAuctionCommand('start-countdown', { durationSeconds: auctionDurationSeconds.value },
+    `确定开启 ${auctionDurationSeconds.value} 秒倒计时吗？保留当前报价并开放竞价，到时自动锁定。`)
+}
+const restartAuctionCurrent = () => {
+  confirmAuctionCommand('restart', {}, '确定重新竞价吗？当前选手保持不变，本轮报价全部作废，价格归零；需要再次恢复竞价。')
+}
+const undoAuctionTo = (bidId: number) => {
+  const bid = auctionState.value?.bidHistory?.find((item: any) => item.id === bidId && !item.voided)
+  if (!bid) return
+  const count = auctionState.value.bidHistory.filter((item: any) => item.id > bidId && !item.voided).length
+  confirmAuctionCommand('undo-to', { bidId }, `确定恢复到 ${bid.teamName} 的 ${bid.amount} 点报价吗？其后 ${count} 条有效报价将被撤销，竞价保持锁定。`)
+}
 const finishAuctionCurrent = () => {
-  showConfirm('确定将当前拍卖队员成交给最高出价队伍吗？', async () => {
-    isAuctionLoading.value = true
-    try {
-      const res: any = await request.post('/admin/auction/finish-current')
-      if (res.success) {
-        applyAuctionState(res.data)
-      } else {
-        alert(res.message || '拍卖成交失败')
-      }
-    } catch (error: any) {
-      alert(error.response?.data?.message || '拍卖成交失败')
-    } finally {
-      isAuctionLoading.value = false
-    }
-  })
+  const state = auctionState.value
+  const playerName = state?.currentPlayer?.masked ? '当前匿名选手' : state?.currentPlayer?.battleTag
+  confirmAuctionCommand('finish-current', { bidId: state?.currentHighestBidId, teamId: state?.currentHighestTeamId, amount: state?.currentHighestBid },
+    `确定将 ${playerName} 以 ${state?.currentHighestBid} 点成交给 ${state?.currentHighestTeamName} 吗？`)
 }
-
 const passAuctionCurrent = () => {
-  showConfirm('确定将当前拍卖队员标记为流拍吗？该队员会回到未分配选手池。', async () => {
-    isAuctionLoading.value = true
-    try {
-      const res: any = await request.post('/admin/auction/pass-current')
-      if (res.success) {
-        applyAuctionState(res.data)
-      } else {
-        alert(res.message || '流拍失败')
-      }
-    } catch (error: any) {
-      alert(error.response?.data?.message || '流拍失败')
-    } finally {
-      isAuctionLoading.value = false
-    }
-  })
+  confirmAuctionCommand('pass-current', {}, '确定流拍吗？选手进入流拍池，流拍次数加一；未流拍选手拍完后再抽取。')
 }
-
 const manualAssignAuctionPlayer = ({ registrationId, teamId }: { registrationId: number; teamId: number }) => {
-  showConfirm('确定将该选手手动分配到目标队伍吗？', async () => {
-    isAuctionLoading.value = true
-    try {
-      const res: any = await request.post('/admin/auction/manual-assign', { registrationId, teamId })
-      if (res.success) {
-        applyAuctionState(res.data)
-      } else {
-        alert(res.message || '手动分队失败')
-      }
-    } catch (error: any) {
-      alert(error.response?.data?.message || '手动分队失败')
-    } finally {
-      isAuctionLoading.value = false
-    }
-  })
+  confirmAuctionCommand('manual-assign', { registrationId, teamId }, '确定将该选手手动分配到目标队伍吗？')
 }
-
 const resetAuction = () => {
-  showConfirm('确定要重置当前拍卖分队吗？队长、拍卖码、竞价和分队结果都会被清空。', async () => {
-    isAuctionLoading.value = true
-    try {
-      const res: any = await request.post('/admin/auction/reset', { teamCount: auctionTargetTeamCount.value })
-      if (res.success) {
-        selectedCaptainTier.value = ''
-        applyAuctionState(res.data)
-      } else {
-        alert(res.message || '重置失败')
-      }
-    } catch (error: any) {
-      alert(error.response?.data?.message || '重置失败')
-    } finally {
-      isAuctionLoading.value = false
-    }
-  })
+  confirmAuctionCommand('reset', {}, '确定重置整场拍卖吗？队长、拍卖码和当前分队将清空；历史审计记录保留。')
 }
-
-const stopAuctionRefresh = () => {
-  if (auctionRefreshTimer.value) {
-    window.clearInterval(auctionRefreshTimer.value)
-    auctionRefreshTimer.value = null
-  }
-}
-
-const startAuctionRefresh = () => {
-  if (auctionRefreshTimer.value) return
-  auctionRefreshTimer.value = window.setInterval(() => {
-    if (currentTab.value === 'auction') {
-      fetchAuctionState()
-    }
-  }, 500)
-}
-
-watch(currentTab, (tab) => {
-  if (tab === 'auction') {
-    fetchAuctionState()
-    startAuctionRefresh()
-  } else {
-    stopAuctionRefresh()
-  }
+watch(currentTab, tab => {
+  if (tab === 'auction') auctionSocket.start()
+  else auctionSocket.stop()
 })
-
-onBeforeUnmount(() => {
-  stopAuctionRefresh()
-})
+onBeforeUnmount(() => auctionSocket.stop())
 
 const handleLogout = () => {
   showConfirm('确定要退出登录吗？', () => {
@@ -1536,12 +1445,13 @@ const filteredOperators = computed(() => {
               <button @click="clearPublishedAuctionTeams" class="px-4 py-2 rounded-md border border-red-300 text-red-600 text-sm font-medium hover:bg-red-50 transition-colors">
                 删除已发布队伍
               </button>
-              <button @click="resetAuction" :disabled="!auctionState" class="px-4 py-2 rounded-md bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:bg-gray-300 transition-colors">
+              <button @click="resetAuction" :disabled="!auctionState?.session || auctionBusy" class="px-4 py-2 rounded-md bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:bg-gray-300 transition-colors">
                 重置拍卖
               </button>
             </div>
           </div>
 
+          <p role="status" class="mb-4 text-sm" :class="auctionConnected ? 'text-emerald-700' : 'text-amber-700'">{{ auctionNotice }}</p>
           <div v-if="auctionState" class="space-y-6">
             <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
               <div class="border border-gray-200 rounded-lg p-4 bg-white shadow-sm">
@@ -1566,7 +1476,7 @@ const filteredOperators = computed(() => {
                   <div class="text-2xl font-bold" :class="auctionState.anonymousMode ? 'text-amber-600' : 'text-gray-900'">{{ auctionState.anonymousMode ? '开启' : '关闭' }}</div>
                   <button
                     @click="toggleAuctionAnonymousMode"
-                    :disabled="!auctionState.session || isAuctionLoading"
+                    :disabled="!auctionState.session || auctionBusy"
                     :class="auctionState.anonymousMode ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
                     class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
@@ -1589,7 +1499,7 @@ const filteredOperators = computed(() => {
                       class="w-32 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     />
                   </div>
-                  <button @click="drawAuctionCaptains" :disabled="!selectedCaptainTier || isAuctionLoading" class="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:bg-gray-300 transition-colors">
+                  <button @click="drawAuctionCaptains" :disabled="!selectedCaptainTier || auctionBusy" class="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:bg-gray-300 transition-colors">
                     抽取队长
                   </button>
                 </div>
@@ -1615,21 +1525,38 @@ const filteredOperators = computed(() => {
               </div>
 
               <div v-else class="flex flex-wrap gap-2">
-                <button @click="drawAuctionPlayer" :disabled="!auctionState.actions?.canDrawPlayer || isAuctionLoading" class="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:bg-gray-300 transition-colors">
+                <button @click="drawAuctionPlayer" :disabled="!auctionState.actions?.canDrawPlayer || auctionBusy" class="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:bg-gray-300 transition-colors">
                   下一位
                 </button>
-                <button @click="finishAuctionCurrent" :disabled="!auctionState.actions?.canFinishCurrent || isAuctionLoading" class="px-4 py-2 rounded-md bg-green-600 text-white text-sm font-medium hover:bg-green-700 disabled:bg-gray-300 transition-colors">
+                <button @click="toggleAuctionLock" :disabled="!auctionState.currentPlayer || auctionBusy" class="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-gray-300 text-sm font-medium disabled:opacity-40">
+                  <LockKeyholeOpen v-if="auctionState.biddingLocked" class="w-4 h-4" /><LockKeyhole v-else class="w-4 h-4" />
+                  {{ auctionState.biddingLocked ? '恢复竞价' : '锁定竞价' }}
+                </button>
+                <button @click="restartAuctionCurrent" :disabled="!auctionState.currentPlayer || !auctionState.biddingLocked || auctionBusy" class="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-amber-300 text-amber-800 text-sm font-medium disabled:opacity-40">
+                  <RotateCcw class="w-4 h-4" />重新竞价
+                </button>
+                <button @click="finishAuctionCurrent" :disabled="!auctionState.actions?.canFinishCurrent || auctionBusy" class="px-4 py-2 rounded-md bg-green-600 text-white text-sm font-medium hover:bg-green-700 disabled:bg-gray-300 transition-colors">
                   拍卖成交
                 </button>
-                <button @click="passAuctionCurrent" :disabled="!auctionState.actions?.canPassCurrent || isAuctionLoading" class="px-4 py-2 rounded-md bg-amber-500 text-white text-sm font-medium hover:bg-amber-600 disabled:bg-gray-300 transition-colors">
+                <button @click="passAuctionCurrent" :disabled="!auctionState.actions?.canPassCurrent || auctionBusy" class="px-4 py-2 rounded-md bg-amber-500 text-white text-sm font-medium hover:bg-amber-600 disabled:bg-gray-300 transition-colors">
                   流拍
                 </button>
               </div>
             </div>
 
+            <div v-if="auctionHasSession" class="flex flex-wrap items-center gap-3 border-y border-gray-200 py-4">
+              <label for="auction-countdown-seconds" class="text-sm font-medium text-gray-700">倒计时（秒）</label>
+              <input id="auction-countdown-seconds" v-model.number="auctionDurationSeconds" @blur="normalizeAuctionDuration" type="number" min="1" max="7200" step="1" class="w-24 h-10 rounded-md border border-gray-300 px-3 text-center focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <button @click="startAuctionCountdown" :disabled="!auctionState.currentPlayer || auctionBusy || !validAuctionDuration(auctionDurationSeconds)" class="inline-flex items-center gap-2 min-h-10 px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:bg-gray-300">
+                <Timer class="w-4 h-4" />{{ auctionState.countdown ? '再次开启倒计时' : '开启倒计时' }}
+              </button>
+            </div>
+
             <AuctionBoard
               :state="auctionState"
               viewer="admin"
+              :interactive="!auctionBusy"
+              @undo-to="undoAuctionTo"
               @manual-assign="manualAssignAuctionPlayer"
             />
           </div>

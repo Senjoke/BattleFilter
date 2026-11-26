@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut, RefreshCcw } from 'lucide-vue-next'
-import request from '../api/request'
+import { useAuctionSocket } from '../composables/useAuctionSocket'
 import AuctionBoard from '../components/AuctionBoard.vue'
 
 const router = useRouter()
@@ -10,20 +10,14 @@ const auctionState = ref<any>(null)
 const myTeamId = ref<number | null>(null)
 const bidAmount = ref<number | null>(1)
 const isLoading = ref(false)
-const timer = ref<number | null>(null)
-const currentPlayerId = ref<number | null>(null)
+const currentRoundId = ref<string | null>(null)
 const isBidEditing = ref(false)
-
-const getAuctionHeaders = () => {
-  const token = localStorage.getItem('auctionCaptainToken')
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
 
 const syncBidAmount = (force = false) => {
   const player = auctionState.value?.currentPlayer
-  const nextPlayerId = player ? Number(player.registrationId || player.id) : null
-  const playerChanged = nextPlayerId !== currentPlayerId.value
-  currentPlayerId.value = nextPlayerId
+  const nextRoundId = auctionState.value?.currentRoundId ?? null
+  const playerChanged = nextRoundId !== currentRoundId.value
+  currentRoundId.value = nextRoundId
 
   if (!player) {
     bidAmount.value = 1
@@ -74,27 +68,23 @@ const getBidBounds = () => {
   }
 }
 
-const fetchAuctionState = async () => {
-  const token = localStorage.getItem('auctionCaptainToken')
-  if (!token) {
+const auctionSocket = useAuctionSocket({
+  role: 'captain',
+  onState: state => {
+    auctionState.value = state
+    myTeamId.value = state.myTeamId
+    syncBidAmount()
+    isLoading.value = false
+  },
+  onUnauthorized: () => {
+    localStorage.removeItem('auctionCaptainToken')
     router.push('/auction-login')
-    return
   }
-
-  try {
-    const res: any = await request.get(`/auction/state?_t=${Date.now()}`, { headers: getAuctionHeaders() })
-    if (res.success) {
-      auctionState.value = res.data
-      myTeamId.value = res.data.myTeamId
-      syncBidAmount()
-    }
-  } catch (error: any) {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('auctionCaptainToken')
-      router.push('/auction-login')
-    }
-  }
-}
+})
+const canOperate = auctionSocket.canOperate
+const connected = auctionSocket.connected
+const connectionNotice = auctionSocket.notice
+const fetchAuctionState = () => auctionSocket.sync()
 
 const increaseBid = () => {
   isBidEditing.value = false
@@ -136,6 +126,8 @@ const validateBidAmount = () => {
   const bid = Number(bidAmount.value)
 
   if (!hasCurrentPlayer) return '当前没有正在拍卖的队员'
+  if (!canOperate.value) return '请等待连接恢复或上次出价确认'
+  if (auctionState.value?.biddingLocked) return '管理员已锁定竞价'
   if (!hasTeam) return '未找到本队信息'
   if (bidAmount.value === null) return '请输入出价'
   if (!Number.isInteger(bid)) return '出价必须是整数'
@@ -153,17 +145,13 @@ const submitBid = async () => {
   }
 
   try {
-    const res: any = await request.post('/auction/bid', { bidAmount: Number(bidAmount.value) }, { headers: getAuctionHeaders() })
-    if (res.success) {
-      auctionState.value = res.data
-      myTeamId.value = res.data.myTeamId
-      syncBidAmount()
-    } else {
+    const command = auctionSocket.prepare('bid', { bidAmount: Number(bidAmount.value) })
+    const res = await auctionSocket.execute(command)
+    if (!res.success) {
       alert(res.message || '出价失败')
     }
   } catch (error: any) {
-    alert(error.response?.data?.message || '出价失败')
-    await fetchAuctionState()
+    alert(error.message || '出价结果待确认，请等待重新同步')
   }
 }
 
@@ -172,15 +160,13 @@ const logout = () => {
   router.push('/auction-login')
 }
 
-onMounted(async () => {
+onMounted(() => {
   isLoading.value = true
-  await fetchAuctionState()
-  isLoading.value = false
-  timer.value = window.setInterval(fetchAuctionState, 500)
+  auctionSocket.start()
 })
 
 onBeforeUnmount(() => {
-  if (timer.value) window.clearInterval(timer.value)
+  auctionSocket.stop()
 })
 </script>
 
@@ -206,6 +192,7 @@ onBeforeUnmount(() => {
     </header>
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <p role="status" class="mb-4 text-sm" :class="connected ? 'text-emerald-700' : 'text-amber-700'">{{ connectionNotice }}</p>
       <div v-if="isLoading" class="bg-white border border-gray-200 rounded-lg p-10 text-center text-gray-500">
         正在加载拍卖信息...
       </div>
@@ -216,6 +203,7 @@ onBeforeUnmount(() => {
           viewer="captain"
           :my-team-id="myTeamId"
           :bid-amount="bidAmount"
+          :interactive="canOperate"
           @increase-bid="increaseBid"
           @decrease-bid="decreaseBid"
           @update-bid-amount="updateBidAmount"
